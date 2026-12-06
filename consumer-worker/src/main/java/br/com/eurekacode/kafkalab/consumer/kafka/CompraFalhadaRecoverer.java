@@ -4,6 +4,7 @@ import br.com.eurekacode.kafkalab.correlation.CorrelationSupport;
 import br.com.eurekacode.kafkalab.domain.CompraPersistenceService;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
+import br.com.eurekacode.kafkalab.metrics.MensageriaCounters;
 import java.nio.charset.StandardCharsets;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
@@ -23,12 +24,15 @@ public class CompraFalhadaRecoverer implements ConsumerRecordRecoverer {
 
 	private final CompraPersistenceService compraPersistenceService;
 	private final DeadLetterPublishingRecoverer deadLetterPublishingRecoverer;
+	private final MensageriaCounters mensageriaCounters;
 
 	public CompraFalhadaRecoverer(
 			CompraPersistenceService compraPersistenceService,
-			DeadLetterPublishingRecoverer deadLetterPublishingRecoverer) {
+			DeadLetterPublishingRecoverer deadLetterPublishingRecoverer,
+			MensageriaCounters mensageriaCounters) {
 		this.compraPersistenceService = compraPersistenceService;
 		this.deadLetterPublishingRecoverer = deadLetterPublishingRecoverer;
+		this.mensageriaCounters = mensageriaCounters;
 	}
 
 	@Override
@@ -53,6 +57,7 @@ public class CompraFalhadaRecoverer implements ConsumerRecordRecoverer {
 
 			CorrelationSupport.runWithMdc(correlationId, () -> {
 				compraPersistenceService.marcarFalhada(event, correlationId);
+				mensageriaCounters.incrementFalhada();
 				log.warn(
 						"Compra '{}' marcada como FALHA (retries esgotados → DLT). causa={}",
 						event.idempotencyKey(),

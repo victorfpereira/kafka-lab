@@ -59,4 +59,4 @@ curl -s http://localhost:8080/compras/compra-outbox-1
 
 ## Próximo
 
-Observabilidade (métricas/dashboards) + CI — KL-9.
+Feito em [`passo-08-observabilidade.md`](passo-08-observabilidade.md) + [`passo-09-ci.md`](passo-09-ci.md).

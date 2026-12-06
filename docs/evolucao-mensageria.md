@@ -34,8 +34,10 @@ Aprender mensageria com **Kafka** em Java/Spring Boot, partindo de um fluxo simp
 | **Key** | Chave do registro (aqui = `idempotencyKey`) — afeta partição. |
 | **Idempotência** | Mesma chave de negócio não gera efeito duplicado. |
 | **DLT** | Dead Letter Topic — destino após falhas esgotadas (passo 2). |
+| **OTLP** | Protocolo para exportar spans (aqui → Jaeger). |
+| **Outbox** | Tabela de intenção de publish (`PENDING` → `SENT`) na mesma TX do domínio. |
 
-Fluxo mental deste lab: **HTTP → Producer → Topic → Consumer**.
+Fluxo mental deste lab: **HTTP → TX (compra+outbox) → Publisher → Topic → Consumer**.
 
 ---
 
@@ -91,13 +93,23 @@ Detalhes: [`docs/passo-07-outbox.md`](passo-07-outbox.md).
 - `OutboxPublisher` → Kafka → `SENT`
 - Sem claim/lock; demos topic/fanout continuam publish direto
 
-### Passo 8 — *(pendente)* Observabilidade + CI
+### Passo 8 — Observabilidade
 
-Métricas/dashboards + pipeline.
+Detalhes: [`docs/passo-08-observabilidade.md`](passo-08-observabilidade.md).
 
-### Passos seguintes *(pendente)*
+- OTel traces → Jaeger; metrics OTLP **off**
+- Contadores producer/consumer/outbox + gauges Postgres
+- Prometheus scrape + Grafana dashboard *Kafka Lab*
 
-Reprocess DLT.
+### Passo 9 — CI GitHub Actions
+
+Detalhes: [`docs/passo-09-ci.md`](passo-09-ci.md).
+
+- `.github/workflows/ci.yml` — Maven test + Testcontainers
+
+### Fora de escopo (consciente)
+
+Reprocess admin DLT, TTL DLT, claim/lock outbox multi-instância, Flyway, auth, lag Kafka.
 
 ---
 
@@ -108,8 +120,10 @@ POST /compras  (ou /demo/ok|/falha)
     → TX: compra RECEBIDA + outbox PENDING
     → OutboxPublisher (@Scheduled) → compra.criada → SENT
     → consumer → PROCESSADA | retries → FALHA + compra.dlq
+    → OTel → Jaeger · /actuator/prometheus → Grafana
 
 POST /compras/demo/topic/*|/fanout → publish direto (atalho)
 
 GET /compras/{key} → Postgres (CompraView)
+CI → GitHub Actions (JDK 21 + Testcontainers)
 ```

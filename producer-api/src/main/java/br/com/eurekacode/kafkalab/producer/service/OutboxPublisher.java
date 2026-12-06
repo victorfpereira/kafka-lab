@@ -6,6 +6,7 @@ import br.com.eurekacode.kafkalab.domain.OutboxRepository;
 import br.com.eurekacode.kafkalab.domain.OutboxStatus;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.dto.CompraRequest;
+import br.com.eurekacode.kafkalab.metrics.MensageriaCounters;
 import java.util.List;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
@@ -31,6 +32,7 @@ public class OutboxPublisher {
 	private final OutboxWriteService outboxWriteService;
 	private final KafkaTemplate<String, CompraEvent> kafkaTemplate;
 	private final JsonMapper jsonMapper;
+	private final MensageriaCounters mensageriaCounters;
 	private final int batchSize;
 
 	public OutboxPublisher(
@@ -38,11 +40,13 @@ public class OutboxPublisher {
 			OutboxWriteService outboxWriteService,
 			KafkaTemplate<String, CompraEvent> kafkaTemplate,
 			JsonMapper jsonMapper,
+			MensageriaCounters mensageriaCounters,
 			@Value("${compra.outbox.batch-size:50}") int batchSize) {
 		this.outboxRepository = outboxRepository;
 		this.outboxWriteService = outboxWriteService;
 		this.kafkaTemplate = kafkaTemplate;
 		this.jsonMapper = jsonMapper;
+		this.mensageriaCounters = mensageriaCounters;
 		this.batchSize = batchSize;
 	}
 
@@ -74,6 +78,7 @@ public class OutboxPublisher {
 		kafkaTemplate.send(record);
 
 		outboxWriteService.marcarEnviada(message.getId());
+		mensageriaCounters.incrementOutboxPublished();
 		log.info(
 				"Outbox SENT id={} key={} topic={}",
 				message.getId(),

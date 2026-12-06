@@ -7,6 +7,7 @@ import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.idempotency.IdempotencyStore;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
 import br.com.eurekacode.kafkalab.kafka.KafkaTopics;
+import br.com.eurekacode.kafkalab.metrics.MensageriaCounters;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -22,14 +23,17 @@ public class CompraConsumer {
 	private final IdempotencyStore<Boolean> consumerIdempotencyStore;
 	private final CompraPersistenceService compraPersistenceService;
 	private final CompraProcessCounter compraProcessCounter;
+	private final MensageriaCounters mensageriaCounters;
 
 	public CompraConsumer(
 			IdempotencyStore<Boolean> consumerIdempotencyStore,
 			CompraPersistenceService compraPersistenceService,
-			CompraProcessCounter compraProcessCounter) {
+			CompraProcessCounter compraProcessCounter,
+			MensageriaCounters mensageriaCounters) {
 		this.consumerIdempotencyStore = consumerIdempotencyStore;
 		this.compraPersistenceService = compraPersistenceService;
 		this.compraProcessCounter = compraProcessCounter;
+		this.mensageriaCounters = mensageriaCounters;
 	}
 
 	@KafkaListener(topics = KafkaTopics.COMPRA_CRIADA, groupId = "${compra.kafka.consumer-group:kafkalab-compra}")
@@ -66,6 +70,7 @@ public class CompraConsumer {
 
 		compraPersistenceService.marcarProcessada(event, correlationId);
 		compraProcessCounter.incrementAndGet();
+		mensageriaCounters.incrementProcessada();
 		consumerIdempotencyStore.putIfAbsent(key, Boolean.TRUE);
 		log.info("Compra '{}' PROCESSADA (Postgres + Redis consumer).", key);
 	}
