@@ -132,6 +132,12 @@ Detalhes: [`docs/passo-13-auth-admin-dlq.md`](passo-13-auth-admin-dlq.md).
 
 - HTTP Basic (`lab`/`lab`) só em `/admin/**`
 
+### Cobertura
+
+Detalhes: [`docs/cobertura-testes.md`](cobertura-testes.md).
+
+- Unitários JUnit 5 + Mockito; ITs Spring/Testcontainers/EmbeddedKafka; JaCoCo por módulo
+
 ---
 
 ## 4. Mapa rápido do estado atual

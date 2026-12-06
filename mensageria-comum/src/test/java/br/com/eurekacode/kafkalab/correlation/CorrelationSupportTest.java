@@ -29,12 +29,24 @@ class CorrelationSupportTest {
 		CorrelationSupport.applyToRecord(record, "corr-kafka");
 		assertThat(record.headers().lastHeader(KafkaConstants.CORRELATION_HEADER).value())
 				.isEqualTo("corr-kafka".getBytes(StandardCharsets.UTF_8));
+		CorrelationSupport.applyToRecord(record, " ");
+		assertThat(record.headers().headers(KafkaConstants.CORRELATION_HEADER)).hasSize(1);
+	}
+
+	@Test
+	void fromHeadersPrefereKafkaDepoisPayload() {
+		assertThat(CorrelationSupport.fromHeaders("hdr", "payload")).isEqualTo("hdr");
+		assertThat(CorrelationSupport.fromHeaders(" ", "payload")).isEqualTo("payload");
+		assertThat(CorrelationSupport.fromHeaders(null, null)).isNull();
+		assertThat(CorrelationSupport.resolveOrCreate("  hdr  ")).isEqualTo("hdr");
 	}
 
 	@Test
 	void runWithMdcPreencheELimpa() {
 		CorrelationSupport.runWithMdc("corr-mdc", () ->
 				assertThat(MDC.get(KafkaConstants.MDC_CORRELATION_KEY)).isEqualTo("corr-mdc"));
+		assertThat(MDC.get(KafkaConstants.MDC_CORRELATION_KEY)).isNull();
+		CorrelationSupport.putMdc(" ");
 		assertThat(MDC.get(KafkaConstants.MDC_CORRELATION_KEY)).isNull();
 	}
 }

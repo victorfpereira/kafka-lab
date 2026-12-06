@@ -57,6 +57,15 @@ class CompraTopicFanoutDemoControllerTest {
 	}
 
 	@Test
+	void demoTopicCanceladaAceita() throws Exception {
+		mockMvc.perform(post("/compras/demo/topic/cancelada")
+						.header(KafkaConstants.CORRELATION_HEADER, "corr-demo-cancelada"))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("accepted"))
+				.andExpect(jsonPath("$.compra.produtoId").value("SKU-TOPIC-2"));
+	}
+
+	@Test
 	void demoFanoutAceita() throws Exception {
 		mockMvc.perform(post("/compras/demo/fanout")
 						.header(KafkaConstants.CORRELATION_HEADER, "corr-demo-fanout"))

@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import br.com.eurekacode.kafkalab.dto.CompraRequest;
+import br.com.eurekacode.kafkalab.dto.CompraResponse;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Prova o contrato SET NX + prefixo sem depender de Docker.
@@ -59,6 +62,34 @@ class RedisIdempotencyStoreTest {
 		assertThat(store.putIfAbsent("compra-1", Boolean.TRUE)).isTrue();
 		assertThat(store.putIfAbsent("compra-1", Boolean.TRUE)).isFalse();
 		assertThat(store.alreadyExists("compra-1")).isTrue();
+		assertThat(store.get("compra-1")).contains(Boolean.TRUE);
 		assertThat(fake).containsEntry("idempotency:consumer:compra-1", "1");
+	}
+
+	@Test
+	void deleteRemoveChave() {
+		when(redis.delete(anyString())).thenAnswer(inv -> fake.remove(inv.getArgument(0)) != null);
+		IdempotencyStore<Boolean> store = RedisIdempotencyStore.flag(
+				redis,
+				"idempotency:consumer:",
+				Duration.ofHours(24));
+		store.putIfAbsent("compra-2", Boolean.TRUE);
+		assertThat(store.delete("compra-2")).isTrue();
+		assertThat(store.delete("compra-2")).isFalse();
+		assertThat(store.get("ausente")).isEmpty();
+		assertThat(store.get("  ")).isEmpty();
+	}
+
+	@Test
+	void jsonSerializaERecuperaCompraResponse() {
+		IdempotencyStore<CompraResponse> store = RedisIdempotencyStore.json(
+				redis,
+				"idempotency:producer:",
+				Duration.ofHours(24),
+				JsonMapper.builder().build(),
+				CompraResponse.class);
+		CompraResponse response = CompraResponse.accepted(new CompraRequest("k-json", "SKU", 1, "cli"));
+		assertThat(store.putIfAbsent("k-json", response)).isTrue();
+		assertThat(store.get("k-json")).contains(response);
 	}
 }

@@ -69,6 +69,20 @@ class CompraTopicFanoutDemoTest {
 	}
 
 	@Test
+	void topicCanceladaChegaNoEspecialista() {
+		String key = "it-topic-cancelada-" + UUID.randomUUID();
+		int canceladaAntes = demoEventCounter.getTopicCancelada();
+
+		kafkaTemplate.send(
+				KafkaTopics.TOPIC_CANCELADA,
+				key,
+				new CompraEvent(key, "SKU-TOPIC-2", 1, "cli-it", "corr-topic-cancelada"));
+
+		await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
+				assertThat(demoEventCounter.getTopicCancelada()).isEqualTo(canceladaAntes + 1));
+	}
+
+	@Test
 	void fanoutChegaEmEmailESms() {
 		String key = "it-fanout-" + UUID.randomUUID();
 		int emailAntes = demoEventCounter.getFanoutEmail();
