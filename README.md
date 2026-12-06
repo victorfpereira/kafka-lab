@@ -43,6 +43,15 @@ docker compose up -d
 ./mvnw -pl producer-api -am spring-boot:run
 ```
 
+Kafka (imagem `apache/kafka`): `advertised.listeners` **nunca** usa `0.0.0.0` — apps no host falam `localhost:9092`.  
+Se o broker falhou no format KRaft ou você mudou listeners/`CLUSTER_ID`:
+
+```bash
+docker compose down
+docker compose up -d
+# se ainda falhar (metadata antiga): docker compose down -v && docker compose up -d
+```
+
 Se o Postgres local veio de `ddl-auto: update` antigo: `docker compose down -v` e subi de novo (Flyway V1).
 
 ## Smoke
