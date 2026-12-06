@@ -114,9 +114,15 @@ Detalhes: [`docs/passo-10-dlt-reprocess-ttl.md`](passo-10-dlt-reprocess-ttl.md).
 - `POST /admin/dlq/reprocess` limpa Redis + `REPROCESSANDO` + republica
 - `compra.dlq-ttl` → `retention.ms` (≠ Rabbit `x-message-ttl`)
 
+### Passo 11 — Outbox claim/lock
+
+Detalhes: [`docs/passo-11-outbox-claim.md`](passo-11-outbox-claim.md).
+
+- `FOR UPDATE SKIP LOCKED` + `claimed_at` / `claimed_by` + lease
+
 ### Extras seguintes
 
-Claim/lock outbox → Flyway → auth admin DLQ.
+Flyway → auth admin DLQ.
 
 ---
 

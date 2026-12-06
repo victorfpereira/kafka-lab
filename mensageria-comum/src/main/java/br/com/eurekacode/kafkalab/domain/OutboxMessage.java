@@ -45,6 +45,13 @@ public class OutboxMessage {
 	@Column(name = "sent_at")
 	private Instant sentAt;
 
+	/** Lease: quem está publicando (SKIP LOCKED + reclaim por stale). */
+	@Column(name = "claimed_at")
+	private Instant claimedAt;
+
+	@Column(name = "claimed_by", length = 120)
+	private String claimedBy;
+
 	public Long getId() {
 		return id;
 	}
@@ -99,6 +106,22 @@ public class OutboxMessage {
 
 	public void setSentAt(Instant sentAt) {
 		this.sentAt = sentAt;
+	}
+
+	public Instant getClaimedAt() {
+		return claimedAt;
+	}
+
+	public void setClaimedAt(Instant claimedAt) {
+		this.claimedAt = claimedAt;
+	}
+
+	public String getClaimedBy() {
+		return claimedBy;
+	}
+
+	public void setClaimedBy(String claimedBy) {
+		this.claimedBy = claimedBy;
 	}
 
 	@PrePersist

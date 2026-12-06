@@ -24,9 +24,14 @@ compra:
     group-email: kafkalab-fanout-email
     group-sms: kafkalab-fanout-sms
   outbox:
-    # Poll do publisher no producer-api (PENDING → Kafka → SENT)
+    # Poll do publisher no producer-api (claim → Kafka → SENT)
     poll-interval-ms: 1000
     batch-size: 50
+    # Lease do claim (FOR UPDATE SKIP LOCKED); após isso outro publisher pode reclaim
+    claim-lease: 30s
+    # Opcional: fixar id da instância (default = host + uuid curto)
+    # instance-id: producer-1
+
   retry:
     # Tentativas do ExponentialBackOff após a 1ª falha do listener (depois → compra.dlq)
     max-retries: 3

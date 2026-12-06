@@ -2,8 +2,6 @@ package br.com.eurekacode.kafkalab.producer.service;
 
 import br.com.eurekacode.kafkalab.correlation.CorrelationSupport;
 import br.com.eurekacode.kafkalab.domain.OutboxMessage;
-import br.com.eurekacode.kafkalab.domain.OutboxRepository;
-import br.com.eurekacode.kafkalab.domain.OutboxStatus;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.dto.CompraRequest;
 import br.com.eurekacode.kafkalab.metrics.MensageriaCounters;
@@ -12,7 +10,6 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -20,15 +17,14 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Lê outbox PENDING, publica no Kafka e marca SENT.
- * Duplicata em caso de crash pós-publish é absorvida pela idempotência do consumer.
+ * Claim PENDING (SKIP LOCKED) → publica no Kafka → marca SENT.
+ * Crash pós-publish: lease expira e outro publisher pode republicar; consumer absorve.
  */
 @Component
 public class OutboxPublisher {
 
 	private static final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
 
-	private final OutboxRepository outboxRepository;
 	private final OutboxWriteService outboxWriteService;
 	private final KafkaTemplate<String, CompraEvent> kafkaTemplate;
 	private final JsonMapper jsonMapper;
@@ -36,13 +32,11 @@ public class OutboxPublisher {
 	private final int batchSize;
 
 	public OutboxPublisher(
-			OutboxRepository outboxRepository,
 			OutboxWriteService outboxWriteService,
 			KafkaTemplate<String, CompraEvent> kafkaTemplate,
 			JsonMapper jsonMapper,
 			MensageriaCounters mensageriaCounters,
 			@Value("${compra.outbox.batch-size:50}") int batchSize) {
-		this.outboxRepository = outboxRepository;
 		this.outboxWriteService = outboxWriteService;
 		this.kafkaTemplate = kafkaTemplate;
 		this.jsonMapper = jsonMapper;
@@ -52,10 +46,8 @@ public class OutboxPublisher {
 
 	@Scheduled(fixedDelayString = "${compra.outbox.poll-interval-ms:1000}")
 	public void publicarPendentes() {
-		List<OutboxMessage> pendentes = outboxRepository.findByStatusOrderByIdAsc(
-				OutboxStatus.PENDING,
-				PageRequest.of(0, batchSize));
-		for (OutboxMessage message : pendentes) {
+		List<OutboxMessage> claimed = outboxWriteService.claimPendentes(batchSize);
+		for (OutboxMessage message : claimed) {
 			publicarUma(message);
 		}
 	}
@@ -80,10 +72,11 @@ public class OutboxPublisher {
 		outboxWriteService.marcarEnviada(message.getId());
 		mensageriaCounters.incrementOutboxPublished();
 		log.info(
-				"Outbox SENT id={} key={} topic={}",
+				"Outbox SENT id={} key={} topic={} claimedBy={}",
 				message.getId(),
 				key,
-				message.getTopic());
+				message.getTopic(),
+				message.getClaimedBy());
 	}
 
 	private CompraRequest fromJson(String payload) {
