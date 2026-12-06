@@ -33,12 +33,10 @@ spring:
           time_zone: UTC
   autoconfigure:
     exclude:
-      # Scaffold ainda não usa JPA/Redis de fato — reativar nos próximos passos do lab
+      # Passo 1 ainda não usa JPA/Postgres de domínio
       - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
       - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
       - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
-      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
-      - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
 
 management:
   endpoints:
@@ -50,7 +48,7 @@ management:
       show-details: always
   health:
     redis:
-      enabled: false
+      enabled: true
     db:
       enabled: false
 

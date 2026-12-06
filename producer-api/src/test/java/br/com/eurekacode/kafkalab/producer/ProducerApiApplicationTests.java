@@ -2,13 +2,24 @@ package br.com.eurekacode.kafkalab.producer;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest
 @EmbeddedKafka(partitions = 1, topics = { "compra.criada", "compra.cancelada", "compra.dlq" })
+@Testcontainers(disabledWithoutDocker = true)
 class ProducerApiApplicationTests {
+
+	@Container
+	@ServiceConnection(name = "redis")
+	static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
+			.withExposedPorts(6379);
 
 	@DynamicPropertySource
 	static void kafkaProps(DynamicPropertyRegistry registry) {
