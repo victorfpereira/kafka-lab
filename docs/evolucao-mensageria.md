@@ -126,9 +126,11 @@ Detalhes: [`docs/passo-12-flyway.md`](passo-12-flyway.md).
 
 - `ddl-auto: validate` + `V1__compra_outbox.sql`
 
-### Extras seguintes
+### Passo 13 — Auth admin DLQ
 
-Auth admin DLQ.
+Detalhes: [`docs/passo-13-auth-admin-dlq.md`](passo-13-auth-admin-dlq.md).
+
+- HTTP Basic (`lab`/`lab`) só em `/admin/**`
 
 ---
 

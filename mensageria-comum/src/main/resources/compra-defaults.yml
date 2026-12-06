@@ -1,6 +1,10 @@
 compra:
   idempotency:
     ttl: 24h
+  # HTTP Basic só em /admin/** no consumer-worker (lab — sem OAuth)
+  admin:
+    username: lab
+    password: lab
   kafka:
     topic-criada: compra.criada
     topic-cancelada: compra.cancelada

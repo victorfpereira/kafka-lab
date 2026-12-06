@@ -2,6 +2,7 @@ package br.com.eurekacode.kafkalab.consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -97,6 +98,11 @@ class DlqReprocessTest {
 		kafkaTemplate.send(record).get();
 
 		mockMvc.perform(post("/admin/dlq/reprocess").param("max", "5"))
+				.andExpect(status().isUnauthorized());
+
+		mockMvc.perform(post("/admin/dlq/reprocess")
+						.param("max", "5")
+						.with(httpBasic("lab", "lab")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.reprocessed").value(1))
 				.andExpect(jsonPath("$.idempotencyKeys[0]").value(key));
