@@ -68,13 +68,20 @@ Detalhes: [`docs/passo-04-fanout.md`](passo-04-fanout.md).
 - Tópico `compra.fanout` + groups email/sms
 - Demo `/compras/demo/fanout`
 
-### Passo 5 — *(pendente)* Correlation / endurecer split
+### Passo 5 — Correlation id + health
 
-MDC/`X-Correlation-Id` ponta a ponta nos demos e health mais explícito (apps já são multi-módulo).
+Detalhes: [`docs/passo-05-correlation-health.md`](passo-05-correlation-health.md).
+
+- `X-Correlation-Id` HTTP → header Kafka + payload → MDC no consumer
+- `/actuator/health` + probes liveness/readiness nos dois apps
+
+### Passo 6 — *(pendente)* Postgres de domínio
+
+Entidade `Compra` + status; Redis só idempotência.
 
 ### Passos seguintes *(pendente)*
 
-Postgres de domínio → outbox → obs/CI → reprocess DLT.
+Outbox → obs/CI → reprocess DLT.
 
 ---
 

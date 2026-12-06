@@ -1,10 +1,12 @@
 package br.com.eurekacode.kafkalab.producer.service;
 
+import br.com.eurekacode.kafkalab.correlation.CorrelationSupport;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.dto.CompraRequest;
 import br.com.eurekacode.kafkalab.dto.CompraResponse;
 import br.com.eurekacode.kafkalab.idempotency.IdempotencyStore;
 import br.com.eurekacode.kafkalab.kafka.KafkaTopics;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -12,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 /**
  * POST /compras: publica no Kafka se a chave Redis do producer ainda não existir.
- * Sem outbox neste passo — publish direto (atalho didático).
  */
 @Service
 public class CompraProducerService {
@@ -47,7 +48,9 @@ public class CompraProducerService {
 				request.clienteId(),
 				correlationId);
 
-		kafkaTemplate.send(KafkaTopics.COMPRA_CRIADA, key, event);
+		ProducerRecord<String, CompraEvent> record = new ProducerRecord<>(KafkaTopics.COMPRA_CRIADA, key, event);
+		CorrelationSupport.applyToRecord(record, correlationId);
+		kafkaTemplate.send(record);
 		producerIdempotencyStore.putIfAbsent(key, resposta);
 
 		log.info(

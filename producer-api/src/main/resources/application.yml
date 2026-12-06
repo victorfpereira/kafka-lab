@@ -46,11 +46,15 @@ management:
   endpoint:
     health:
       show-details: always
+      probes:
+        enabled: true
   health:
     redis:
       enabled: true
     db:
       enabled: false
+    # Broker Kafka (producer) — readiness inclui redis + kafka via grupos default do Boot
+
 
 logging:
   pattern:

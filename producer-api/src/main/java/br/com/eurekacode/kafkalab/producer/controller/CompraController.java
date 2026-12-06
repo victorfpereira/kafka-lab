@@ -1,12 +1,12 @@
 package br.com.eurekacode.kafkalab.producer.controller;
 
+import br.com.eurekacode.kafkalab.correlation.TraceCorrelation;
 import br.com.eurekacode.kafkalab.dto.CompraRequest;
 import br.com.eurekacode.kafkalab.dto.CompraResponse;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
 import br.com.eurekacode.kafkalab.producer.service.CompraConsultaService;
 import br.com.eurekacode.kafkalab.producer.service.CompraProducerService;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,12 +24,15 @@ public class CompraController {
 
 	private final CompraProducerService compraProducerService;
 	private final CompraConsultaService compraConsultaService;
+	private final TraceCorrelation traceCorrelation;
 
 	public CompraController(
 			CompraProducerService compraProducerService,
-			CompraConsultaService compraConsultaService) {
+			CompraConsultaService compraConsultaService,
+			TraceCorrelation traceCorrelation) {
 		this.compraProducerService = compraProducerService;
 		this.compraConsultaService = compraConsultaService;
+		this.traceCorrelation = traceCorrelation;
 	}
 
 	@GetMapping("/{idempotencyKey}")
@@ -46,14 +49,14 @@ public class CompraController {
 			@Valid @RequestBody CompraRequest request,
 			@RequestHeader(value = KafkaConstants.IDEMPOTENCY_HEADER, required = false) String idempotencyHeader,
 			@RequestHeader(value = KafkaConstants.CORRELATION_HEADER, required = false) String correlationHeader) {
-		CompraRequest efetiva = resolverRequest(request, idempotencyHeader);
-		String correlationId = resolverCorrelation(correlationHeader, efetiva.idempotencyKey());
-		CompraResponse response = compraProducerService.publicar(efetiva, correlationId);
-
-		HttpStatus status = response.isAlreadyProcessed() ? HttpStatus.OK : HttpStatus.ACCEPTED;
-		return ResponseEntity.status(status)
-				.header(KafkaConstants.CORRELATION_HEADER, correlationId)
-				.body(response);
+		return traceCorrelation.call(correlationHeader, correlationId -> {
+			CompraRequest efetiva = resolverRequest(request, idempotencyHeader);
+			CompraResponse response = compraProducerService.publicar(efetiva, correlationId);
+			HttpStatus status = response.isAlreadyProcessed() ? HttpStatus.OK : HttpStatus.ACCEPTED;
+			return ResponseEntity.status(status)
+					.header(KafkaConstants.CORRELATION_HEADER, correlationId)
+					.body(response);
+		});
 	}
 
 	private CompraRequest resolverRequest(CompraRequest request, String idempotencyHeader) {
@@ -64,13 +67,6 @@ public class CompraController {
 					"Informe idempotencyKey no body ou o header Idempotency-Key");
 		}
 		return new CompraRequest(key, request.produtoId(), request.quantidade(), request.clienteId());
-	}
-
-	private String resolverCorrelation(String correlationHeader, String fallback) {
-		if (correlationHeader != null && !correlationHeader.isBlank()) {
-			return correlationHeader.trim();
-		}
-		return fallback != null ? fallback : UUID.randomUUID().toString();
 	}
 
 	private String primeiraNaoVazia(String bodyKey, String headerKey) {

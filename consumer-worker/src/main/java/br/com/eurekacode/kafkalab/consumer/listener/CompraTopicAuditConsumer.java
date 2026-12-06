@@ -1,7 +1,9 @@
 package br.com.eurekacode.kafkalab.consumer.listener;
 
 import br.com.eurekacode.kafkalab.consumer.service.DemoEventCounter;
+import br.com.eurekacode.kafkalab.correlation.CorrelationSupport;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
+import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
 import br.com.eurekacode.kafkalab.kafka.KafkaTopics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,9 +13,6 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-/**
- * Equivalente ao binding {@code compra.*}: escuta os dois tópicos de evento.
- */
 @Component
 public class CompraTopicAuditConsumer {
 
@@ -30,13 +29,18 @@ public class CompraTopicAuditConsumer {
 			groupId = "${compra.topic.group-audit:kafkalab-topic-audit}")
 	public void onQualquerEvento(
 			@Payload CompraEvent event,
-			@Header(KafkaHeaders.RECEIVED_TOPIC) String topic) {
-		demoEventCounter.incrementTopicAudit();
-		log.info(
-				"[TOPIC-AUDIT] receivedTopic={} key={} produto={} corr={}",
-				topic,
-				event.idempotencyKey(),
-				event.produtoId(),
-				event.correlationId());
+			@Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
+			@Header(name = KafkaConstants.CORRELATION_HEADER, required = false) String correlationHeader) {
+		String correlationId = CorrelationSupport.resolveOrCreate(
+				CorrelationSupport.fromHeaders(correlationHeader, event.correlationId()));
+		CorrelationSupport.runWithMdc(correlationId, () -> {
+			demoEventCounter.incrementTopicAudit();
+			log.info(
+					"[TOPIC-AUDIT] receivedTopic={} key={} produto={} corr={}",
+					topic,
+					event.idempotencyKey(),
+					event.produtoId(),
+					correlationId);
+		});
 	}
 }

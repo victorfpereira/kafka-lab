@@ -1,5 +1,6 @@
 package br.com.eurekacode.kafkalab.producer.controller;
 
+import br.com.eurekacode.kafkalab.correlation.TraceCorrelation;
 import br.com.eurekacode.kafkalab.dto.CompraRequest;
 import br.com.eurekacode.kafkalab.dto.CompraResponse;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
@@ -15,9 +16,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Atalhos didáticos: fluxo principal, topic (passo 3) e fanout (passo 4).
- */
 @RestController
 @RequestMapping("/compras/demo")
 public class CompraDemoController {
@@ -25,14 +23,17 @@ public class CompraDemoController {
 	private final CompraProducerService compraProducerService;
 	private final CompraTopicProducerService compraTopicProducerService;
 	private final CompraFanoutProducerService compraFanoutProducerService;
+	private final TraceCorrelation traceCorrelation;
 
 	public CompraDemoController(
 			CompraProducerService compraProducerService,
 			CompraTopicProducerService compraTopicProducerService,
-			CompraFanoutProducerService compraFanoutProducerService) {
+			CompraFanoutProducerService compraFanoutProducerService,
+			TraceCorrelation traceCorrelation) {
 		this.compraProducerService = compraProducerService;
 		this.compraTopicProducerService = compraTopicProducerService;
 		this.compraFanoutProducerService = compraFanoutProducerService;
+		this.traceCorrelation = traceCorrelation;
 	}
 
 	@PostMapping("/ok")
@@ -73,12 +74,10 @@ public class CompraDemoController {
 	private ResponseEntity<CompraResponse> responder(
 			String correlationHeader,
 			Function<String, CompraResponse> acao) {
-		String correlationId = correlationHeader != null && !correlationHeader.isBlank()
-				? correlationHeader.trim()
-				: UUID.randomUUID().toString();
-		return ResponseEntity.status(HttpStatus.ACCEPTED)
-				.header(KafkaConstants.CORRELATION_HEADER, correlationId)
-				.body(acao.apply(correlationId));
+		return traceCorrelation.call(correlationHeader, correlationId ->
+				ResponseEntity.status(HttpStatus.ACCEPTED)
+						.header(KafkaConstants.CORRELATION_HEADER, correlationId)
+						.body(acao.apply(correlationId)));
 	}
 
 	private CompraRequest novaCompra(String prefixoKey, String produtoId) {

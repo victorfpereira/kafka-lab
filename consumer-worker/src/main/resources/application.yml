@@ -56,11 +56,14 @@ management:
   endpoint:
     health:
       show-details: always
+      probes:
+        enabled: true
   health:
     redis:
       enabled: true
     db:
       enabled: false
+
 
 logging:
   pattern:
