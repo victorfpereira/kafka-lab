@@ -10,7 +10,7 @@ public record CompraResponse(
 		return new CompraResponse(
 				CompraResponseStatus.ACCEPTED.value(),
 				compra.idempotencyKey(),
-				"Compra aceita e publicada no Kafka",
+				"Compra aceita (RECEBIDA) e publicada no Kafka",
 				compra);
 	}
 

@@ -2,6 +2,7 @@ package br.com.eurekacode.kafkalab.consumer.listener;
 
 import br.com.eurekacode.kafkalab.consumer.service.CompraProcessCounter;
 import br.com.eurekacode.kafkalab.correlation.CorrelationSupport;
+import br.com.eurekacode.kafkalab.domain.CompraPersistenceService;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.idempotency.IdempotencyStore;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
@@ -19,12 +20,15 @@ public class CompraConsumer {
 	private static final Logger log = LoggerFactory.getLogger(CompraConsumer.class);
 
 	private final IdempotencyStore<Boolean> consumerIdempotencyStore;
+	private final CompraPersistenceService compraPersistenceService;
 	private final CompraProcessCounter compraProcessCounter;
 
 	public CompraConsumer(
 			IdempotencyStore<Boolean> consumerIdempotencyStore,
+			CompraPersistenceService compraPersistenceService,
 			CompraProcessCounter compraProcessCounter) {
 		this.consumerIdempotencyStore = consumerIdempotencyStore;
+		this.compraPersistenceService = compraPersistenceService;
 		this.compraProcessCounter = compraProcessCounter;
 	}
 
@@ -60,8 +64,9 @@ public class CompraConsumer {
 							+ " (produto " + KafkaConstants.PRODUTO_FALHA + ")");
 		}
 
+		compraPersistenceService.marcarProcessada(event, correlationId);
 		compraProcessCounter.incrementAndGet();
 		consumerIdempotencyStore.putIfAbsent(key, Boolean.TRUE);
-		log.info("Compra '{}' concluída (marcador Redis consumer).", key);
+		log.info("Compra '{}' PROCESSADA (Postgres + Redis consumer).", key);
 	}
 }

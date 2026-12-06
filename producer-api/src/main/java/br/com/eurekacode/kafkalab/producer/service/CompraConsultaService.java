@@ -1,23 +1,23 @@
 package br.com.eurekacode.kafkalab.producer.service;
 
-import br.com.eurekacode.kafkalab.dto.CompraResponse;
-import br.com.eurekacode.kafkalab.idempotency.IdempotencyStore;
+import br.com.eurekacode.kafkalab.domain.CompraPersistenceService;
+import br.com.eurekacode.kafkalab.dto.CompraView;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 /**
- * GET /compras/{key} no passo 1 lê só o cache Redis do producer (sem Postgres ainda).
+ * GET /compras/{key} lê Postgres (fonte de verdade do domínio).
  */
 @Service
 public class CompraConsultaService {
 
-	private final IdempotencyStore<CompraResponse> producerIdempotencyStore;
+	private final CompraPersistenceService compraPersistenceService;
 
-	public CompraConsultaService(IdempotencyStore<CompraResponse> producerIdempotencyStore) {
-		this.producerIdempotencyStore = producerIdempotencyStore;
+	public CompraConsultaService(CompraPersistenceService compraPersistenceService) {
+		this.compraPersistenceService = compraPersistenceService;
 	}
 
-	public Optional<CompraResponse> buscarPorIdempotencyKey(String idempotencyKey) {
-		return producerIdempotencyStore.get(idempotencyKey);
+	public Optional<CompraView> buscarPorIdempotencyKey(String idempotencyKey) {
+		return compraPersistenceService.buscarPorIdempotencyKey(idempotencyKey).map(CompraView::from);
 	}
 }

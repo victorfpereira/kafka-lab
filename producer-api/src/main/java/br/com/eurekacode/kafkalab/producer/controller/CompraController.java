@@ -3,6 +3,7 @@ package br.com.eurekacode.kafkalab.producer.controller;
 import br.com.eurekacode.kafkalab.correlation.TraceCorrelation;
 import br.com.eurekacode.kafkalab.dto.CompraRequest;
 import br.com.eurekacode.kafkalab.dto.CompraResponse;
+import br.com.eurekacode.kafkalab.dto.CompraView;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
 import br.com.eurekacode.kafkalab.producer.service.CompraConsultaService;
 import br.com.eurekacode.kafkalab.producer.service.CompraProducerService;
@@ -36,7 +37,7 @@ public class CompraController {
 	}
 
 	@GetMapping("/{idempotencyKey}")
-	public ResponseEntity<CompraResponse> buscar(@PathVariable String idempotencyKey) {
+	public ResponseEntity<CompraView> buscar(@PathVariable String idempotencyKey) {
 		return compraConsultaService.buscarPorIdempotencyKey(idempotencyKey)
 				.map(ResponseEntity::ok)
 				.orElseThrow(() -> new ResponseStatusException(

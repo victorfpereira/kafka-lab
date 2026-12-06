@@ -75,13 +75,21 @@ Detalhes: [`docs/passo-05-correlation-health.md`](passo-05-correlation-health.md
 - `X-Correlation-Id` HTTP → header Kafka + payload → MDC no consumer
 - `/actuator/health` + probes liveness/readiness nos dois apps
 
-### Passo 6 — *(pendente)* Postgres de domínio
+### Passo 6 — Postgres de domínio
 
-Entidade `Compra` + status; Redis só idempotência.
+Detalhes: [`docs/passo-06-postgres.md`](passo-06-postgres.md).
+
+- Tabela `compra` (`RECEBIDA` / `PROCESSADA` / `FALHA`)
+- GET lê Postgres; Redis só idempotência
+- `ddl-auto: update` (lab)
+
+### Passo 7 — *(pendente)* Transactional outbox
+
+Não publicar no broker dentro do request HTTP.
 
 ### Passos seguintes *(pendente)*
 
-Outbox → obs/CI → reprocess DLT.
+Obs/CI → reprocess DLT.
 
 ---
 
@@ -89,13 +97,10 @@ Outbox → obs/CI → reprocess DLT.
 
 ```text
 POST /compras  (ou /demo/ok|/falha)
-    → Redis producer → compra.criada → consumer (+ DLT se SKU-FAIL)
+    → Redis + Postgres RECEBIDA → compra.criada
+    → consumer → PROCESSADA | retries → FALHA + compra.dlq
 
-POST /compras/demo/topic/criada|cancelada
-    → compra.topic.* → especialista + audit
+POST /compras/demo/topic/*|/fanout → demos diretos (sem domínio)
 
-POST /compras/demo/fanout
-    → compra.fanout → group email + group sms
-
-GET /compras/{key} → cache Redis do producer
+GET /compras/{key} → Postgres (CompraView)
 ```

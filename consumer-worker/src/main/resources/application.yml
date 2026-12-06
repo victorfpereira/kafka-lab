@@ -24,7 +24,6 @@ spring:
         spring.json.trusted.packages: br.com.eurekacode.kafkalab.dto
         spring.json.value.default.type: br.com.eurekacode.kafkalab.dto.CompraEvent
         spring.json.use.type.headers: false
-
   data:
     redis:
       host: localhost
@@ -41,12 +40,6 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
-  autoconfigure:
-    exclude:
-      # Passo 1 ainda não usa JPA/Postgres de domínio
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
 
 management:
   endpoints:
@@ -62,8 +55,7 @@ management:
     redis:
       enabled: true
     db:
-      enabled: false
-
+      enabled: true
 
 logging:
   pattern:

@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import br.com.eurekacode.kafkalab.domain.CompraRepository;
+import br.com.eurekacode.kafkalab.domain.CompraStatus;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +24,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@EmbeddedKafka(partitions = 1, topics = { "compra.criada", "compra.cancelada", "compra.dlq", "compra.topic.criada", "compra.topic.cancelada", "compra.fanout" })
+@EmbeddedKafka(partitions = 1, topics = {
+		"compra.criada", "compra.cancelada", "compra.dlq",
+		"compra.topic.criada", "compra.topic.cancelada", "compra.fanout"
+})
 @Testcontainers(disabledWithoutDocker = true)
 class CompraProducerIdempotencyTest {
 
@@ -34,6 +40,11 @@ class CompraProducerIdempotencyTest {
 	@ServiceConnection(name = "redis")
 	static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
 			.withExposedPorts(6379);
+
+	@Container
+	@ServiceConnection
+	static PostgreSQLContainer postgres = new PostgreSQLContainer(
+			DockerImageName.parse("postgres:16-alpine"));
 
 	@DynamicPropertySource
 	static void kafkaProps(DynamicPropertyRegistry registry) {
@@ -45,6 +56,9 @@ class CompraProducerIdempotencyTest {
 
 	@Autowired
 	private StringRedisTemplate redisTemplate;
+
+	@Autowired
+	private CompraRepository compraRepository;
 
 	@Test
 	void publicaUmaVezEReenvioRetornaAlreadyProcessed() throws Exception {
@@ -73,10 +87,15 @@ class CompraProducerIdempotencyTest {
 				.andExpect(jsonPath("$.status").value("already_processed"));
 
 		assertThat(redisTemplate.hasKey(KafkaConstants.REDIS_PRODUCER_PREFIX + "it-producer-1")).isTrue();
+		assertThat(compraRepository.findByIdempotencyKey("it-producer-1"))
+				.isPresent()
+				.get()
+				.extracting(c -> c.getStatus())
+				.isEqualTo(CompraStatus.RECEBIDA);
 
 		mockMvc.perform(get("/compras/it-producer-1"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.idempotencyKey").value("it-producer-1"))
-				.andExpect(jsonPath("$.status").value("accepted"));
+				.andExpect(jsonPath("$.status").value("RECEBIDA"));
 	}
 }

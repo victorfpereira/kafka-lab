@@ -1,5 +1,6 @@
 package br.com.eurekacode.kafkalab.consumer.config;
 
+import br.com.eurekacode.kafkalab.consumer.kafka.CompraFalhadaRecoverer;
 import br.com.eurekacode.kafkalab.kafka.KafkaTopics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
@@ -13,8 +14,7 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.ExponentialBackOff;
 
 /**
- * Retry no listener + publicação no DLT {@code compra.dlq} após esgotar tentativas.
- * Boot registra o {@link DefaultErrorHandler} como {@code CommonErrorHandler} do container.
+ * Retry no listener + {@link CompraFalhadaRecoverer} (FALHA + DLT) após esgotar tentativas.
  */
 @Configuration
 public class ConsumerKafkaErrorConfig {
@@ -45,22 +45,24 @@ public class ConsumerKafkaErrorConfig {
 	}
 
 	@Bean
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	DeadLetterPublishingRecoverer deadLetterPublishingRecoverer(KafkaTemplate<?, ?> kafkaTemplate) {
+		return new DeadLetterPublishingRecoverer(
+				(KafkaTemplate) kafkaTemplate,
+				(record, ex) -> new TopicPartition(KafkaTopics.COMPRA_DLQ, record.partition()));
+	}
+
+	@Bean
 	DefaultErrorHandler kafkaErrorHandler(
-			KafkaTemplate<?, ?> kafkaTemplate,
+			CompraFalhadaRecoverer compraFalhadaRecoverer,
 			@Value("${compra.retry.max-retries}") long maxRetries,
 			@Value("${compra.retry.initial-interval-ms}") long initialIntervalMs,
 			@Value("${compra.retry.multiplier}") double multiplier,
 			@Value("${compra.retry.max-interval-ms}") long maxIntervalMs) {
-		@SuppressWarnings({ "rawtypes", "unchecked" })
-		DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
-				(KafkaTemplate) kafkaTemplate,
-				(record, ex) -> new TopicPartition(KafkaTopics.COMPRA_DLQ, record.partition()));
-
 		ExponentialBackOff backOff = new ExponentialBackOff(initialIntervalMs, multiplier);
 		backOff.setMaxInterval(maxIntervalMs);
-		// maxAttempts = tentativas do BackOff após a 1ª falha (paridade com compra.retry.max-retries)
 		backOff.setMaxAttempts(maxRetries);
 
-		return new DefaultErrorHandler(recoverer, backOff);
+		return new DefaultErrorHandler(compraFalhadaRecoverer, backOff);
 	}
 }

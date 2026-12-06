@@ -31,12 +31,6 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
-  autoconfigure:
-    exclude:
-      # Passo 1 ainda não usa JPA/Postgres de domínio
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
 
 management:
   endpoints:
@@ -52,9 +46,7 @@ management:
     redis:
       enabled: true
     db:
-      enabled: false
-    # Broker Kafka (producer) — readiness inclui redis + kafka via grupos default do Boot
-
+      enabled: true
 
 logging:
   pattern:
