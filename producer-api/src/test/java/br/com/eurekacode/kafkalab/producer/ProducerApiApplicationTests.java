@@ -12,7 +12,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest
-@EmbeddedKafka(partitions = 1, topics = { "compra.criada", "compra.cancelada", "compra.dlq" })
+@EmbeddedKafka(partitions = 1, topics = { "compra.criada", "compra.cancelada", "compra.dlq", "compra.topic.criada", "compra.topic.cancelada", "compra.fanout" })
 @Testcontainers(disabledWithoutDocker = true)
 class ProducerApiApplicationTests {
 

@@ -29,7 +29,7 @@ import org.testcontainers.utility.DockerImageName;
 		"compra.retry.multiplier=1.0",
 		"compra.retry.max-interval-ms=50"
 })
-@EmbeddedKafka(partitions = 1, topics = { "compra.criada", "compra.cancelada", "compra.dlq" })
+@EmbeddedKafka(partitions = 1, topics = { "compra.criada", "compra.cancelada", "compra.dlq", "compra.topic.criada", "compra.topic.cancelada", "compra.fanout" })
 @Testcontainers(disabledWithoutDocker = true)
 class CompraConsumerDlqTest {
 

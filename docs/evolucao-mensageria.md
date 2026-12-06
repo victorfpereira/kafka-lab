@@ -15,7 +15,8 @@ Aprender mensageria com **Kafka** em Java/Spring Boot, partindo de um fluxo simp
 - publicação e consumo desacoplados (dois processos)
 - idempotência persistente (Redis)
 - retry + DLT (`compra.dlq`)
-- outbox, Postgres de domínio, OTel/Jaeger, Prometheus/Grafana, CI
+- demos de roteamento (topic) e broadcast (fanout)
+- correlation, Postgres de domínio, outbox, OTel/Jaeger, Prometheus/Grafana, CI
 
 ---
 
@@ -28,7 +29,7 @@ Aprender mensageria com **Kafka** em Java/Spring Boot, partindo de um fluxo simp
 | **Partition** | Fatia do tópico; ordenação é por partição. |
 | **Producer** | Quem **publica** (nossa API HTTP). |
 | **Consumer** | Quem **consome** (`@KafkaListener`). |
-| **Consumer group** | Grupo que reparte partições entre instâncias. |
+| **Consumer group** | Grupo que reparte partições entre instâncias; groups distintos = cópias independentes do log. |
 | **Offset** | Posição do consumer no log da partição. |
 | **Key** | Chave do registro (aqui = `idempotencyKey`) — afeta partição. |
 | **Idempotência** | Mesma chave de negócio não gera efeito duplicado. |
@@ -46,39 +47,48 @@ Parent Maven + `mensageria-comum` + `producer-api` + `consumer-worker`, compose 
 
 ### Passo 1 — Fluxo Compra + idempotência Redis
 
-Detalhes e decisões: [`docs/passo-01-compra-idempotencia.md`](passo-01-compra-idempotencia.md).
-
-- `POST /compras` / `GET /compras/{idempotencyKey}`
-- Publish em `compra.criada` + `@KafkaListener`
-- Redis: `idempotency:producer:*` (JSON da resposta) e `idempotency:consumer:*` (`"1"`)
+Detalhes: [`docs/passo-01-compra-idempotencia.md`](passo-01-compra-idempotencia.md).
 
 ### Passo 2 — Retry + DLT
 
-Detalhes e decisões: [`docs/passo-02-retry-dlt.md`](passo-02-retry-dlt.md).
+Detalhes: [`docs/passo-02-retry-dlt.md`](passo-02-retry-dlt.md).
 
-- `DefaultErrorHandler` + `ExponentialBackOff` + `DeadLetterPublishingRecoverer`
-- Tópico morto **`compra.dlq`** (nome alinhado ao rabbit; ≠ sufixo `-dlt` padrão)
-- `SKU-FAIL` + demos `/compras/demo/ok` e `/compras/demo/falha`
+### Passo 3 — Demo topic (roteamento)
 
-### Passo 3 — *(pendente)* Postgres de domínio
+Detalhes: [`docs/passo-03-topic.md`](passo-03-topic.md).
 
-Entidade `Compra` + status; Redis continua só idempotência.
+- Tópicos `compra.topic.criada` / `compra.topic.cancelada`
+- Audit multi-tópico ≈ binding `compra.*`
+- Demos `/compras/demo/topic/criada` e `/cancelada`
+
+### Passo 4 — Demo fanout (broadcast)
+
+Detalhes: [`docs/passo-04-fanout.md`](passo-04-fanout.md).
+
+- Tópico `compra.fanout` + groups email/sms
+- Demo `/compras/demo/fanout`
+
+### Passo 5 — *(pendente)* Correlation / endurecer split
+
+MDC/`X-Correlation-Id` ponta a ponta nos demos e health mais explícito (apps já são multi-módulo).
 
 ### Passos seguintes *(pendente)*
 
-Outbox, correlation/OTel ponta a ponta, métricas/dashboard, reprocess DLT, CI.
+Postgres de domínio → outbox → obs/CI → reprocess DLT.
 
 ---
 
 ## 4. Mapa rápido do estado atual
 
 ```text
-POST /compras  (ou /compras/demo/ok|/falha)
-    → Redis (idempotência producer)
-    → Kafka topic compra.criada
-    → consumer
-         ├─ OK  → Redis consumer + log
-         └─ SKU-FAIL → retries → compra.dlq (DLT)
+POST /compras  (ou /demo/ok|/falha)
+    → Redis producer → compra.criada → consumer (+ DLT se SKU-FAIL)
 
-GET /compras/{key} → lê cache Redis do producer (sem Postgres ainda)
+POST /compras/demo/topic/criada|cancelada
+    → compra.topic.* → especialista + audit
+
+POST /compras/demo/fanout
+    → compra.fanout → group email + group sms
+
+GET /compras/{key} → cache Redis do producer
 ```

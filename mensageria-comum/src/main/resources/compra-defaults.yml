@@ -6,6 +6,18 @@ compra:
     topic-cancelada: compra.cancelada
     topic-dlq: compra.dlq
     consumer-group: kafkalab-compra
+  topic:
+    # Demos passo 3 — tópicos distintos (routing no producer, não exchange AMQP)
+    criada: compra.topic.criada
+    cancelada: compra.topic.cancelada
+    group-criada: kafkalab-topic-criada
+    group-cancelada: kafkalab-topic-cancelada
+    group-audit: kafkalab-topic-audit
+  fanout:
+    # Demos passo 4 — um tópico + groups distintos = broadcast
+    topic: compra.fanout
+    group-email: kafkalab-fanout-email
+    group-sms: kafkalab-fanout-sms
   outbox:
     # Poll do publisher no producer-api (PENDING → Kafka → SENT) — a implementar
     poll-interval-ms: 1000

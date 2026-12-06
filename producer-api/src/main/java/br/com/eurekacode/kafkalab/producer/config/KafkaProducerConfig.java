@@ -23,4 +23,19 @@ public class KafkaProducerConfig {
 	NewTopic compraDlqTopic() {
 		return TopicBuilder.name(KafkaTopics.COMPRA_DLQ).partitions(1).replicas(1).build();
 	}
+
+	@Bean
+	NewTopic compraTopicCriada() {
+		return TopicBuilder.name(KafkaTopics.TOPIC_CRIADA).partitions(1).replicas(1).build();
+	}
+
+	@Bean
+	NewTopic compraTopicCancelada() {
+		return TopicBuilder.name(KafkaTopics.TOPIC_CANCELADA).partitions(1).replicas(1).build();
+	}
+
+	@Bean
+	NewTopic compraFanoutTopic() {
+		return TopicBuilder.name(KafkaTopics.FANOUT).partitions(1).replicas(1).build();
+	}
 }
