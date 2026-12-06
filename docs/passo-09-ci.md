@@ -4,7 +4,11 @@ Equivalente ao passo 13 do rabbitmq-lab.
 
 ## O que foi feito
 
-Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
+Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — badge no topo do [`README.md`](../README.md):
+
+```md
+[![CI](https://github.com/victorfpereira/kafka-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/victorfpereira/kafka-lab/actions/workflows/ci.yml)
+```
 
 - trigger: `push`/`pull_request` em `main` / `master` / `hom` / `dev`
 - JDK 21 Temurin + cache Maven

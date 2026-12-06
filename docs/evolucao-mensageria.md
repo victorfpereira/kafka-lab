@@ -4,7 +4,7 @@ Guia incremental do que construímos em `c:\projetos\testesx\kafka-lab`: conceit
 
 Espelho didático do [rabbitmq-lab](https://github.com/victorfpereira/rabbitmq-lab), com **Kafka** no lugar de RabbitMQ.
 
-Operação (subir, smoke, links): ver [`README.md`](../README.md).
+Operação (subir, smoke, links) e comparação curta **Kafka vs Rabbit**: ver [`README.md`](../README.md).
 
 ---
 

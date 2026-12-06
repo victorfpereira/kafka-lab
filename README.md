@@ -1,9 +1,29 @@
 # Kafka Lab
 
+[![CI](https://github.com/victorfpereira/kafka-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/victorfpereira/kafka-lab/actions/workflows/ci.yml)
+
 Laboratório incremental de **mensageria com Kafka** em Java — espelho didático do [rabbitmq-lab](https://github.com/victorfpereira/rabbitmq-lab).
 
 Guia de estudo: [`docs/evolucao-mensageria.md`](docs/evolucao-mensageria.md).  
 Cobertura / JaCoCo: [`docs/cobertura-testes.md`](docs/cobertura-testes.md).
+
+## O que aprendi: Kafka vs Rabbit
+
+Mesmo fluxo de negócio nos dois labs (`POST /compras` → outbox → processar → DLT). O que muda é o modelo do broker.
+
+| No lab | Kafka (aqui) | RabbitMQ ([rabbitmq-lab](https://github.com/victorfpereira/rabbitmq-lab)) |
+|--------|--------------|--------------------------------------------------------------------------|
+| Entrega | **Tópico + partições**; consumer **group** reparte partições | **Exchange → fila**; binding decide quem recebe |
+| Fan-out | Vários **groups** no mesmo tópico (cada um lê o log) | **Fanout exchange** ou várias filas no mesmo exchange |
+| Progresso | **Offset** commitado por partição/group | **Ack** (ou nack/requeue) por mensagem |
+| Falha | Retry Spring Kafka → tópico **DLT** (`compra.dlq`) | Retry + **DLX/DLQ** (`compra.dlq`) |
+| TTL mortas | `retention.ms` no DLT | `x-message-ttl` na fila DLQ |
+
+**Iguais nos dois:** idempotência Redis, Postgres de domínio, transactional outbox, reprocess admin da DLT/DLQ, OTel/Prometheus/Grafana, CI com Testcontainers.
+
+**Quando escolher (pelo que o lab mostra):**
+- **Rabbit** — filas de trabalho, roteamento AMQP (direct/topic/fanout), ack simples, UI de management.
+- **Kafka** — log de eventos, replay/offset, escala por partição, vários consumers independentes no mesmo stream.
 
 ## Passos do lab (0–13 + cobertura)
 
@@ -95,7 +115,13 @@ POST /compras
 
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+Badge no topo → workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`Build & Testcontainers`).
+
+- Trigger: `push` / `pull_request` em `main` · `master` · `hom` · `dev`
+- JDK 21 Temurin + `./mvnw -B -pl producer-api,consumer-worker -am test`
+- Testcontainers (Redis/Postgres) + `@EmbeddedKafka` no runner
+
+Detalhes: [`docs/passo-09-ci.md`](docs/passo-09-ci.md).
 
 ## Fora de escopo (ainda consciente)
 
