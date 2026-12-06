@@ -21,7 +21,7 @@ public class CompraPersistenceService {
 	}
 
 	/**
-	 * Grava a compra como {@link CompraStatus#RECEBIDA} no producer.
+	 * Grava a compra como {@link CompraStatus#RECEBIDA} no producer (mesma TX do outbox).
 	 * Se a chave já existir, devolve o registro atual sem sobrescrever status terminal.
 	 */
 	@Transactional

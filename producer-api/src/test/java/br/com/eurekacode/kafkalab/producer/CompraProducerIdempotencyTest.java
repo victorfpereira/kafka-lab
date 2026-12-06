@@ -1,6 +1,7 @@
 package br.com.eurekacode.kafkalab.producer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -9,7 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.com.eurekacode.kafkalab.domain.CompraRepository;
 import br.com.eurekacode.kafkalab.domain.CompraStatus;
+import br.com.eurekacode.kafkalab.domain.OutboxRepository;
+import br.com.eurekacode.kafkalab.domain.OutboxStatus;
 import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,7 +31,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+		"compra.outbox.poll-interval-ms=200"
+})
 @AutoConfigureMockMvc
 @EmbeddedKafka(partitions = 1, topics = {
 		"compra.criada", "compra.cancelada", "compra.dlq",
@@ -59,6 +65,9 @@ class CompraProducerIdempotencyTest {
 
 	@Autowired
 	private CompraRepository compraRepository;
+
+	@Autowired
+	private OutboxRepository outboxRepository;
 
 	@Test
 	void publicaUmaVezEReenvioRetornaAlreadyProcessed() throws Exception {
@@ -97,5 +106,13 @@ class CompraProducerIdempotencyTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.idempotencyKey").value("it-producer-1"))
 				.andExpect(jsonPath("$.status").value("RECEBIDA"));
+
+		await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+			assertThat(outboxRepository.findByIdempotencyKey("it-producer-1"))
+					.isPresent()
+					.get()
+					.extracting(o -> o.getStatus())
+					.isEqualTo(OutboxStatus.SENT);
+		});
 	}
 }

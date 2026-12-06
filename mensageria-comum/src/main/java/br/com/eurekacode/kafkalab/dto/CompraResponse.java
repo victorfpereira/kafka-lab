@@ -10,7 +10,7 @@ public record CompraResponse(
 		return new CompraResponse(
 				CompraResponseStatus.ACCEPTED.value(),
 				compra.idempotencyKey(),
-				"Compra aceita (RECEBIDA) e publicada no Kafka",
+				"Compra aceita (outbox PENDING); o publisher dedicará a mensagem ao Kafka",
 				compra);
 	}
 

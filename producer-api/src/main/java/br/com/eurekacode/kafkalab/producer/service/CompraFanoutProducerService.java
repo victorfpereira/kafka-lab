@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+/** Demo fanout: publish direto no Kafka (atalho; fora do outbox). */
 @Service
 public class CompraFanoutProducerService {
 

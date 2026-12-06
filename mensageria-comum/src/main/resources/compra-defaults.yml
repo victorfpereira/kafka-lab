@@ -19,7 +19,7 @@ compra:
     group-email: kafkalab-fanout-email
     group-sms: kafkalab-fanout-sms
   outbox:
-    # Poll do publisher no producer-api (PENDING → Kafka → SENT) — a implementar
+    # Poll do publisher no producer-api (PENDING → Kafka → SENT)
     poll-interval-ms: 1000
     batch-size: 50
   retry:

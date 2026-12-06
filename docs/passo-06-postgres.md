@@ -18,7 +18,7 @@ Equivalente ao passo 8 do rabbitmq-lab — **sem outbox** (próximo passo).
 | `ddl-auto: update` | Lab incremental; Flyway/Liquibase seria disciplina de produção (**YAGNI**). |
 | Sem máquina de estados rígida | Upsert simples de status; transitions “corretas” ficam para depois se doer. (**KISS**) |
 | Sem `REPROCESSANDO` ainda | Só faz sentido com admin de reprocess DLT. (**YAGNI**) |
-| Publish ainda no request HTTP | Outbox é o passo seguinte; documentamos o risco (RECEBIDA sem mensagem se crash entre insert e publish). |
+| Publish ainda no request HTTP *(superado no passo 7)* | Na época documentamos o risco RECEBIDA sem mensagem; outbox resolve. |
 | Redis continua só idempotência | Postgres = verdade do domínio; Redis = atalho publish/consume. (**SRP**) |
 | FALHA no recoverer (não só no DLT listener) | Paridade com rabbit: marca falha **antes**/junto do destino morto. |
 
@@ -50,4 +50,4 @@ curl -si -X POST http://localhost:8080/compras/demo/falha
 
 ## Próximo
 
-**Transactional outbox** — não publicar no broker dentro do request HTTP.
+Feito no [`passo-07-outbox.md`](passo-07-outbox.md).

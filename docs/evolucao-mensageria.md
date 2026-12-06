@@ -83,13 +83,21 @@ Detalhes: [`docs/passo-06-postgres.md`](passo-06-postgres.md).
 - GET lê Postgres; Redis só idempotência
 - `ddl-auto: update` (lab)
 
-### Passo 7 — *(pendente)* Transactional outbox
+### Passo 7 — Transactional outbox
 
-Não publicar no broker dentro do request HTTP.
+Detalhes: [`docs/passo-07-outbox.md`](passo-07-outbox.md).
+
+- TX: `compra RECEBIDA` + `outbox PENDING`
+- `OutboxPublisher` → Kafka → `SENT`
+- Sem claim/lock; demos topic/fanout continuam publish direto
+
+### Passo 8 — *(pendente)* Observabilidade + CI
+
+Métricas/dashboards + pipeline.
 
 ### Passos seguintes *(pendente)*
 
-Obs/CI → reprocess DLT.
+Reprocess DLT.
 
 ---
 
@@ -97,10 +105,11 @@ Obs/CI → reprocess DLT.
 
 ```text
 POST /compras  (ou /demo/ok|/falha)
-    → Redis + Postgres RECEBIDA → compra.criada
+    → TX: compra RECEBIDA + outbox PENDING
+    → OutboxPublisher (@Scheduled) → compra.criada → SENT
     → consumer → PROCESSADA | retries → FALHA + compra.dlq
 
-POST /compras/demo/topic/*|/fanout → demos diretos (sem domínio)
+POST /compras/demo/topic/*|/fanout → publish direto (atalho)
 
 GET /compras/{key} → Postgres (CompraView)
 ```
