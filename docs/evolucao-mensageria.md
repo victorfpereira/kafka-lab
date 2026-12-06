@@ -120,9 +120,15 @@ Detalhes: [`docs/passo-11-outbox-claim.md`](passo-11-outbox-claim.md).
 
 - `FOR UPDATE SKIP LOCKED` + `claimed_at` / `claimed_by` + lease
 
+### Passo 12 — Flyway
+
+Detalhes: [`docs/passo-12-flyway.md`](passo-12-flyway.md).
+
+- `ddl-auto: validate` + `V1__compra_outbox.sql`
+
 ### Extras seguintes
 
-Flyway → auth admin DLQ.
+Auth admin DLQ.
 
 ---
 

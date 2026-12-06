@@ -15,7 +15,7 @@ Equivalente ao passo 8 do rabbitmq-lab — **sem outbox** (próximo passo).
 
 | Decisão | Por quê |
 | --- | --- |
-| `ddl-auto: update` | Lab incremental; Flyway/Liquibase seria disciplina de produção (**YAGNI**). |
+| `ddl-auto: update` *(superado no passo 12)* | Na época lab sem migrations; agora Flyway + `validate`. |
 | Sem máquina de estados rígida | Upsert simples de status; transitions “corretas” ficam para depois se doer. (**KISS**) |
 | Sem `REPROCESSANDO` ainda | Só faz sentido com admin de reprocess DLT. (**YAGNI**) |
 | Publish ainda no request HTTP *(superado no passo 7)* | Na época documentamos o risco RECEBIDA sem mensagem; outbox resolve. |
