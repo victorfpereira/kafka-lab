@@ -35,7 +35,11 @@ Equivalente ao passo 9 do rabbitmq-lab (TTL + reprocess DLQ).
 curl -si -X POST http://localhost:8080/compras/demo/falha
 # após retries → FALHA + mensagem em compra.dlq
 
-curl -s -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# Sync: poll Kafka até 2s por rodada; responde 200 + JSON (não fica em background).
+# Evite só `curl -s` (esconde progresso e parece travado). Preferir -i ou -w:
+curl -si -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# HTTP/1.1 200
+# {"reprocessed":N,"idempotencyKeys":["..."],"remainingInDlq":N}
 # se ainda for SKU-FAIL, falha de novo; use payload válido na DLT para sucesso
 ```
 

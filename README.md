@@ -67,7 +67,10 @@ docker exec -it kafkalab-postgres psql -U kafkalab -d kafkalab \
 
 curl -s http://localhost:8080/compras/compra-1
 curl -si -X POST http://localhost:8080/compras/demo/falha
-curl -s -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# Sync (~2s Kafka poll); -s sozinho parece "travado" — use -i ou -w para ver status/body
+curl -si -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# HTTP/1.1 200
+# {"reprocessed":N,"idempotencyKeys":["..."],"remainingInDlq":N}
 curl -s http://localhost:8080/actuator/prometheus | findstr mensageria
 ```
 

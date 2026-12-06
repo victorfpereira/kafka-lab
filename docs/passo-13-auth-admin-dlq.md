@@ -24,7 +24,13 @@ Senha `{noop}` no `UserDetailsService` — lab only; nunca produção.
 curl -s -o NUL -w "%{http_code}" -X POST "http://localhost:8081/admin/dlq/reprocess?max=1"
 # 401
 
-curl -s -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# Com Basic: resposta sync (~2s) — use -i (headers+body) ou -w para o status
+curl -si -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# HTTP/1.1 200
+# {"reprocessed":N,"idempotencyKeys":["..."],"remainingInDlq":N}
+
+# Alternativa sem headers HTTP:
+# curl -s -u lab:lab -w "\n%{http_code}\n" -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
 ```
 
 ## Decisões
