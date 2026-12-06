@@ -26,7 +26,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
+import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
 import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
@@ -121,14 +121,14 @@ class OutboxPatternTest {
 				"true",
 				embeddedKafka);
 		consumerProps.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-		consumerProps.put(JsonDeserializer.TRUSTED_PACKAGES, "br.com.eurekacode.kafkalab.dto");
-		consumerProps.put(JsonDeserializer.VALUE_DEFAULT_TYPE, CompraEvent.class.getName());
-		consumerProps.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+		consumerProps.put(JacksonJsonDeserializer.TRUSTED_PACKAGES, "br.com.eurekacode.kafkalab.dto");
+		consumerProps.put(JacksonJsonDeserializer.VALUE_DEFAULT_TYPE, CompraEvent.class.getName());
+		consumerProps.put(JacksonJsonDeserializer.USE_TYPE_INFO_HEADERS, false);
 
 		try (Consumer<String, CompraEvent> consumer = new DefaultKafkaConsumerFactory<>(
 				consumerProps,
 				new StringDeserializer(),
-				new JsonDeserializer<>(CompraEvent.class, false)).createConsumer()) {
+				new JacksonJsonDeserializer<>(CompraEvent.class, false)).createConsumer()) {
 			embeddedKafka.consumeFromAnEmbeddedTopic(consumer, KafkaTopics.COMPRA_CRIADA);
 
 			await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
