@@ -4,12 +4,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.stereotype.Component;
 
 /**
- * Contador in-process só para provar idempotência nos testes do passo 1 (sem Postgres ainda).
+ * Contadores in-process para testes (sem Postgres ainda): sucessos e chegadas no DLT.
  */
 @Component
 public class CompraProcessCounter {
 
 	private final AtomicInteger processados = new AtomicInteger();
+	private final AtomicInteger enviadosDlq = new AtomicInteger();
 
 	public int incrementAndGet() {
 		return processados.incrementAndGet();
@@ -17,5 +18,13 @@ public class CompraProcessCounter {
 
 	public int get() {
 		return processados.get();
+	}
+
+	public int incrementDlqAndGet() {
+		return enviadosDlq.incrementAndGet();
+	}
+
+	public int getDlq() {
+		return enviadosDlq.get();
 	}
 }

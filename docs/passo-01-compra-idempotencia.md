@@ -54,9 +54,6 @@ redis-cli GET idempotency:producer:compra-1
 redis-cli GET idempotency:consumer:compra-1
 ```
 
-## O que fica para o passo 2
+## O que ficou para o passo 2
 
-- Retry limitado no consumer
-- Dead Letter Topic (`compra.dlq` / DLT Spring Kafka)
-- Falha controlada (ex.: produto `SKU-FAIL`) para exercitar o caminho de erro
-- (Ainda sem outbox / Postgres de domínio completo)
+Feito em [`passo-02-retry-dlt.md`](passo-02-retry-dlt.md): retry + DLT `compra.dlq` + `SKU-FAIL`.

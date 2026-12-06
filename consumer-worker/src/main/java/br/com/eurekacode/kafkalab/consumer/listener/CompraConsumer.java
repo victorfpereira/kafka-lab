@@ -3,6 +3,7 @@ package br.com.eurekacode.kafkalab.consumer.listener;
 import br.com.eurekacode.kafkalab.consumer.service.CompraProcessCounter;
 import br.com.eurekacode.kafkalab.dto.CompraEvent;
 import br.com.eurekacode.kafkalab.idempotency.IdempotencyStore;
+import br.com.eurekacode.kafkalab.kafka.KafkaConstants;
 import br.com.eurekacode.kafkalab.kafka.KafkaTopics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +12,7 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 /**
- * Consumer do passo 1: processa e marca Redis. Retry/DLT ficam para o passo 2.
+ * Consumer: idempotência Redis + falha controlada {@code SKU-FAIL} (retry → DLT).
  */
 @Component
 public class CompraConsumer {
@@ -44,6 +45,13 @@ public class CompraConsumer {
 				event.quantidade(),
 				event.clienteId(),
 				event.correlationId());
+
+		if (KafkaConstants.PRODUTO_FALHA.equals(event.produtoId())) {
+			log.warn("Falha controlada para produto {}. Disparando retry/DLT.", event.produtoId());
+			throw new IllegalStateException(
+					"Falha simulada no processamento da compra key=" + key
+							+ " (produto " + KafkaConstants.PRODUTO_FALHA + ")");
+		}
 
 		compraProcessCounter.incrementAndGet();
 		consumerIdempotencyStore.putIfAbsent(key, Boolean.TRUE);

@@ -11,6 +11,7 @@ compra:
     poll-interval-ms: 1000
     batch-size: 50
   retry:
+    # Tentativas do ExponentialBackOff após a 1ª falha do listener (depois → compra.dlq)
     max-retries: 3
     initial-interval-ms: 500
     multiplier: 2.0
