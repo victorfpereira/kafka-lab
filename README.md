@@ -67,7 +67,10 @@ docker exec -it kafkalab-postgres psql -U kafkalab -d kafkalab \
 
 curl -s http://localhost:8080/compras/compra-1
 curl -si -X POST http://localhost:8080/compras/demo/falha
-curl -s -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# Admin DLT (sync ~2s): -si = silent+headers; -u = Basic; ?max=N = teto de msgs
+curl -si -u lab:lab -X POST "http://localhost:8081/admin/dlq/reprocess?max=10"
+# HTTP/1.1 200 → {"reprocessed":N,"idempotencyKeys":[...],"remainingInDlq":N}
+# Legenda das flags + JSON: docs/passo-10-dlt-reprocess-ttl.md · auth: passo-13
 curl -s http://localhost:8080/actuator/prometheus | findstr mensageria
 ```
 
