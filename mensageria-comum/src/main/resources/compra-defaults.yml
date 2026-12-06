@@ -1,0 +1,17 @@
+compra:
+  idempotency:
+    ttl: 24h
+  kafka:
+    topic-criada: compra.criada
+    topic-cancelada: compra.cancelada
+    topic-dlq: compra.dlq
+    consumer-group: kafkalab-compra
+  outbox:
+    # Poll do publisher no producer-api (PENDING → Kafka → SENT) — a implementar
+    poll-interval-ms: 1000
+    batch-size: 50
+  retry:
+    max-retries: 3
+    initial-interval-ms: 500
+    multiplier: 2.0
+    max-interval-ms: 2000
