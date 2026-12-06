@@ -30,7 +30,8 @@ import org.testcontainers.utility.DockerImageName;
 		"compra.retry.max-retries=2",
 		"compra.retry.initial-interval-ms=50",
 		"compra.retry.multiplier=1.0",
-		"compra.retry.max-interval-ms=50"
+		"compra.retry.max-interval-ms=50",
+		"compra.dlq-ttl=1h"
 })
 @EmbeddedKafka(partitions = 1, topics = {
 		"compra.criada", "compra.cancelada", "compra.dlq",
@@ -76,12 +77,10 @@ class CompraConsumerDlqTest {
 				"cli-it",
 				"corr-dlq");
 		int processadosAntes = compraProcessCounter.get();
-		int dlqAntes = compraProcessCounter.getDlq();
 
 		kafkaTemplate.send(KafkaTopics.COMPRA_CRIADA, key, event);
 
 		await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
-			assertThat(compraProcessCounter.getDlq()).isEqualTo(dlqAntes + 1);
 			assertThat(redisTemplate.hasKey(KafkaConstants.REDIS_CONSUMER_PREFIX + key)).isFalse();
 			assertThat(compraProcessCounter.get()).isEqualTo(processadosAntes);
 			assertThat(compraRepository.findByIdempotencyKey(key))

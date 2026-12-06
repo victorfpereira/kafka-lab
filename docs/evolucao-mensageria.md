@@ -107,9 +107,16 @@ Detalhes: [`docs/passo-09-ci.md`](passo-09-ci.md).
 
 - `.github/workflows/ci.yml` — Maven test + Testcontainers
 
-### Fora de escopo (consciente)
+### Passo 10 — Reprocess DLT + TTL
 
-Reprocess admin DLT, TTL DLT, claim/lock outbox multi-instância, Flyway, auth, lag Kafka.
+Detalhes: [`docs/passo-10-dlt-reprocess-ttl.md`](passo-10-dlt-reprocess-ttl.md).
+
+- `POST /admin/dlq/reprocess` limpa Redis + `REPROCESSANDO` + republica
+- `compra.dlq-ttl` → `retention.ms` (≠ Rabbit `x-message-ttl`)
+
+### Extras seguintes
+
+Claim/lock outbox → Flyway → auth admin DLQ.
 
 ---
 
@@ -125,5 +132,6 @@ POST /compras  (ou /demo/ok|/falha)
 POST /compras/demo/topic/*|/fanout → publish direto (atalho)
 
 GET /compras/{key} → Postgres (CompraView)
+POST /admin/dlq/reprocess → consumer :8081
 CI → GitHub Actions (JDK 21 + Testcontainers)
 ```

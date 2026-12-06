@@ -6,6 +6,11 @@ compra:
     topic-cancelada: compra.cancelada
     topic-dlq: compra.dlq
     consumer-group: kafkalab-compra
+    # Group usado só pelo admin de reprocess (poll pontual; não é listener contínuo)
+    dlq-reprocess-group: kafkalab-dlq-reprocess
+  # Retention do tópico compra.dlq (Kafka retention.ms). Equivalente didático ao x-message-ttl do Rabbit.
+  # 0 = sem limite explícito no NewTopic (broker default). Mudança em tópico já existente exige alter configs.
+  dlq-ttl: 24h
   topic:
     # Demos passo 3 — tópicos distintos (routing no producer, não exchange AMQP)
     criada: compra.topic.criada

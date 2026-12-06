@@ -43,6 +43,21 @@ public class CompraPersistenceService {
 		return salvarOuAtualizar(toRequest(event), correlationId, CompraStatus.FALHA);
 	}
 
+	@Transactional
+	public Compra marcarFalhada(CompraRequest request, String correlationId) {
+		return salvarOuAtualizar(request, correlationId, CompraStatus.FALHA);
+	}
+
+	@Transactional
+	public Compra marcarReprocessando(CompraRequest request, String correlationId) {
+		return salvarOuAtualizar(request, correlationId, CompraStatus.REPROCESSANDO);
+	}
+
+	@Transactional
+	public Compra marcarReprocessando(CompraEvent event, String correlationId) {
+		return salvarOuAtualizar(toRequest(event), correlationId, CompraStatus.REPROCESSANDO);
+	}
+
 	private Compra salvarOuAtualizar(CompraRequest request, String correlationId, CompraStatus status) {
 		Compra compra = compraRepository.findByIdempotencyKey(request.idempotencyKey())
 				.orElseGet(Compra::new);
